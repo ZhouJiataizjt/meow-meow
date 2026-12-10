@@ -4,9 +4,9 @@
 
 ## 下载与版本
 
-正式版 **v2.4.0** 提供单个 Windows x64 安装包，下载后双击安装。[发布说明](https://github.com/ZhouJiataizjt/meow-meow/releases/tag/v2.4.0) · [下载安装包](https://github.com/ZhouJiataizjt/meow-meow/releases/download/v2.4.0/meow-meow-map-2.4.0-win-x64-Setup.exe)
+正式版 **v2.4.1** 提供单个 Windows x64 安装包，下载后双击安装。[发布说明](https://github.com/ZhouJiataizjt/meow-meow/releases/tag/v2.4.1) · [下载安装包](https://github.com/ZhouJiataizjt/meow-meow/releases/download/v2.4.1/meow-meow-map-2.4.1-win-x64-Setup.exe)
 
-本版新增共享猫咪档案：新增观察时可按名字或 ID 搜索，保存后自动收录到本人的档案列表；同时为 27 只校园示例猫更新了名字，保留原有观察关联。
+本版移除未配置的「拍照识别品种」实验功能及旧模型脚本。照片上传、手动填写品种、共享猫咪档案和寻猫小助手继续保留。
 
 ## 使用
 
