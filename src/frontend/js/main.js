@@ -1,7 +1,6 @@
 const {app, BrowserWindow, ipcMain, Menu, dialog} = require('electron')
 const path = require('path')
 const fs = require('fs')
-const axios = require('axios')
 const { createClient } = require('@supabase/supabase-js')
 const { SUPABASE_URL, SUPABASE_KEY } = require('../../backend/supabase_config')
 const { profileUpdate, localProfile } = require('../../backend/user_profile')
@@ -155,48 +154,6 @@ ipcMain.handle('ask_cat_assistant', async () => ({
 }))
 ipcMain.handle('get_public_observations', async () => {
     throw new Error('公开观察需要连接云端')
-})
-
-const API_KEY = "your api_key"
-// 拍照识猫：用多模态大模型识别图片中的猫咪品种（不再依赖本地 PyTorch 模型）
-const VL_MODEL = 'qwen-vl-plus'
-const VL_ENDPOINT = 'https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions'
-ipcMain.handle('recognize_cat_image', async (event, imagePath) => {
-    if (!API_KEY || API_KEY === 'your api_key') {
-        return { ok: false, message: 'AI 识别服务尚未配置 API Key，请先在 main.js 中填写。' }
-    }
-    if (!imagePath || !fs.existsSync(imagePath)) {
-        return { ok: false, message: '图片不存在，请重新选择。' }
-    }
-    try {
-        const base64 = fs.readFileSync(imagePath).toString('base64')
-        const response = await axios.post(
-            VL_ENDPOINT,
-            {
-                model: VL_MODEL,
-                messages: [{
-                    role: 'user',
-                    content: [
-                        { type: 'image_url', image_url: { url: `data:image/jpeg;base64,${base64}` } },
-                        { type: 'text', text: '请识别图片中的猫咪。如果是猫，请按以下格式简短回答：品种：xxx；毛色特征：xxx；可能的性格：xxx。如果图中没有猫，请只回答：未识别到猫咪。' }
-                    ]
-                }]
-            },
-            {
-                headers: {
-                    'Authorization': `Bearer ${API_KEY}`,
-                    'Content-Type': 'application/json'
-                },
-                timeout: 30000
-            }
-        )
-        const text = response.data?.choices?.[0]?.message?.content
-        if (!text) throw new Error('模型未返回内容')
-        return { ok: true, text }
-    } catch (err) {
-        console.error('AI识别失败：', err.message)
-        return { ok: false, message: err.response?.data?.message || err.message || '识别请求失败' }
-    }
 })
 
 let recordsWin

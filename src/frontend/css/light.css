@@ -119,7 +119,6 @@ p { line-height:1.75; }
 .map-page #location-hint, .map-page .area-preview { background:#edf6f8; color:#48636d; }
 .form-page > .container { max-width:680px; }
 .form-page label { font-weight:500; }
-.form-page #ai-recognize-btn { background:#e8eff8 !important; color:#416b91; }
 .auth-container { border:1px solid var(--border-color); box-shadow:none !important; }
 .tab.active { color:#367f83 !important; border-color:#79b7b2 !important; }
 /* Profile is a page, so editing never interrupts another task with a modal. */

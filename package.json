@@ -21,10 +21,7 @@
     "nodemon": "^3.1.10"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.86.0",
-    "axios": "^1.13.1",
-    "form-data": "^4.0.5",
-    "node-fetch": "^3.3.2"
+    "@supabase/supabase-js": "^2.86.0"
   },
   "build": {
     "appId": "org.gaojiyingwen.meowmeowmap",

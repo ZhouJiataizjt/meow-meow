@@ -42,7 +42,7 @@ Remove-Item Env:MEOW_LOCAL_MODE
 
 本地数据位于 Electron `userData/data`，照片位于 `userData/images`。旧版 JSON 会在首次启动时复制，已有文件优先保留。需要跨设备或跨模式迁移时，可通过侧栏导出和导入 JSON，并一并保留备份指向的照片文件。[云端使用与数据迁移](cloud-deployment.md)
 
-「拍照识别品种」是单独的实验入口，桌面源码中的识别密钥仍为占位值。寻猫小助手使用的是服务端配置。
+寻猫小助手使用服务端配置，部署方法见[云端部署](cloud-deployment.md#寻猫小助手)。
 
 ## 开发与打包
 
