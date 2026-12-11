@@ -43,7 +43,7 @@ function campusDemoData(now = new Date()) {
         const catId=`${BATCH}-cat-${i}-${j}`
         const species=breeds[(i+j)%breeds.length]
         cats.push({ id:catId,name:names[species][nameCounts[species]++],species,features:`${target.university}的${species}（模拟档案）`,notes:'非真实猫咪档案；与校园示例记录关联。',avatar:j%2?'builtin:cat2':'builtin:cat',is_demo:true,demo_batch:BATCH })
-        records.push({ id,cat_id:catId,title:`【示例】${target.university}·观察点 ${j+1}`,desc:'校园内模拟观察点，仅用于测试分布、统计和定位，不代表真实猫咪位置。',species,count:j+1,lat:point[0],lng:point[1],time:date.toISOString(),area:target.university+'·'+target.campus,university:target.university,campus:target.campus,is_demo:true,demo_batch:BATCH,images:[] })
+        records.push({ id,cat_id:catId,title:`【示例】${target.university}·观察点 ${j+1}`,desc:'校园模拟打卡，用于查看地图位置和观察记录分布。',species,count:j+1,lat:point[0],lng:point[1],time:date.toISOString(),area:target.university+'·'+target.campus,university:target.university,campus:target.campus,is_demo:true,demo_batch:BATCH,images:[] })
     }))
     return { cats,records,campuses:targets.map(t=>t.university),batch:BATCH }
 }

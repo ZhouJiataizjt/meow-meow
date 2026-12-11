@@ -5,31 +5,31 @@ const os = require('os')
 const path = require('path')
 const { initializeLocalStore } = require('../src/backend/local_store')
 
-test('本地数据迁移保留旧记录，重启不覆盖新增数据', () => {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'meow-store-'))
-    try {
-        const legacy = path.join(root, 'legacy')
-        fs.mkdirSync(legacy)
-        fs.writeFileSync(path.join(legacy, 'records.json'), '[{"id":"old"}]')
-        const files = initializeLocalStore(path.join(root, 'user'), legacy)
-        assert.deepEqual(JSON.parse(fs.readFileSync(files.records)), [{ id: 'old' }])
-        assert.deepEqual(JSON.parse(fs.readFileSync(files.map_records)), [])
-        fs.writeFileSync(files.records, '[{"id":"new"}]')
-        initializeLocalStore(path.join(root, 'user'), legacy)
-        assert.deepEqual(JSON.parse(fs.readFileSync(files.records)), [{ id: 'new' }])
-        assert.equal(fs.readFileSync(path.join(legacy, 'records.json'), 'utf8'), '[{"id":"old"}]')
-    } finally {
-        fs.rmSync(root, { recursive: true, force: true })
-    }
+test('本地模式预置四条观察，重启后保留修改和删除', t => {
+    const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'meow-store-'))
+    t.after(() => fs.rmSync(directory, { recursive: true, force: true }))
+    const files = initializeLocalStore(directory)
+    const records = JSON.parse(fs.readFileSync(files.records))
+    assert.equal(records.length, 1)
+    assert.equal(records[0].species, '矮脚猫')
+    const pins = JSON.parse(fs.readFileSync(files.map_records))
+    assert.deepEqual(pins.map(pin => pin.title), ['小区橘猫', '矮脚猫', '三花猫'])
+    assert.deepEqual(JSON.parse(fs.readFileSync(files.cats)), [])
+    fs.writeFileSync(files.map_records, '[]')
+    fs.writeFileSync(files.records, '[{"id":"saved"}]')
+    initializeLocalStore(directory)
+    assert.deepEqual(JSON.parse(fs.readFileSync(files.records)), [{ id: 'saved' }])
+    assert.deepEqual(JSON.parse(fs.readFileSync(files.map_records)), [])
 })
 
-test('损坏的旧数据不会被静默替换为空记录', () => {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'meow-store-'))
-    try {
-        fs.writeFileSync(path.join(root, 'records.json'), '{broken')
-        assert.throws(() => initializeLocalStore(path.join(root, 'user'), root))
-        assert.equal(fs.existsSync(path.join(root, 'user/data/records.json')), false)
-    } finally {
-        fs.rmSync(root, { recursive: true, force: true })
-    }
+test('档案文件损坏时添加操作报错并保留文件内容', async t => {
+    const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'meow-store-'))
+    t.after(() => fs.rmSync(directory, { recursive: true, force: true }))
+    const handlers = new Map()
+    const { installLocalHandlers } = require('../src/backend/local_handlers')
+    installLocalHandlers({ ipcMain: { handle: (name, fn) => handlers.set(name, fn) }, app: { getPath: () => directory } })
+    const file = path.join(directory, 'data', 'cats.json')
+    fs.writeFileSync(file, '{broken')
+    await assert.rejects(handlers.get('add_cat')(null, { name: '小橘' }), SyntaxError)
+    assert.equal(fs.readFileSync(file, 'utf8'), '{broken')
 })

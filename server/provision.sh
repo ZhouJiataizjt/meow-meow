@@ -1,6 +1,6 @@
 #!/bin/bash
 set -euo pipefail
-# Run as root on the target host after copying this directory. No shop restarts.
+# Run as root on the target host after copying this directory.
 cd /srv/projects/meow-map/server
 available=$(awk '/MemAvailable:/ {print $2}' /proc/meminfo)
 if (( available < 409600 )); then echo 'STOP: less than 400 MiB available'; exit 1; fi
@@ -39,36 +39,7 @@ for attempt in {1..15}; do
     sleep 1
 done
 curl -fsS http://127.0.0.1:8091/health
-python3 - <<'PY'
-from pathlib import Path
-from datetime import datetime
-p=Path('/etc/nginx/sites-available/course-environment')
-s=p.read_text()
-if 'location ^~ /meow-api/' not in s:
-    backup=Path(str(p)+'.before-meow-'+datetime.now().strftime('%Y%m%d%H%M%S'))
-    backup.write_text(s)
-    section='''    # meow-map isolated API: private operations require SSH until HTTPS exists.
-    location = /meow-api/health {
-        proxy_pass http://127.0.0.1:8091/health;
-        proxy_connect_timeout 2s;
-        proxy_read_timeout 5s;
-    }
-    location ^~ /meow-api/ {
-        default_type application/json;
-        return 403 '{"error":"Use SSH tunnel until HTTPS is configured"}';
-    }
-'''
-    if '    location / {' not in s: raise SystemExit('Unexpected Nginx layout; no changes made')
-    p.write_text(s.replace('    location / {',section+'    location / {',1))
-    import subprocess
-    if subprocess.run(['nginx','-t']).returncode:
-        p.write_text(s)
-        raise SystemExit('Nginx validation failed; original restored')
-PY
-nginx -t
-systemctl reload nginx
 python3 enable-public.py
-systemctl is-active meow-api tomcat9 mysql nginx
+systemctl is-active meow-api mysql nginx
 systemctl show meow-api -p MemoryCurrent -p MemoryMax -p MemoryHigh -p CPUQuotaPerSecUSec -p NRestarts
 free -m
-curl -s -o /dev/null -w 'shop HTTP %{http_code}\n' http://127.0.0.1/products

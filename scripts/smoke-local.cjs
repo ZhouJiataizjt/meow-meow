@@ -6,7 +6,6 @@ const path = require('path')
 const assert = require('node:assert/strict')
 const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'meow-desktop-smoke-'))
 app.setPath('userData', directory)
-delete process.env.MEOW_ENABLE_CLOUD
 process.env.MEOW_LOCAL_MODE = '1'
 
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms))

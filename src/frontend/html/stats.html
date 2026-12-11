@@ -164,7 +164,7 @@
             const all=[...records,...mapRecords]
             const stats=computeStats(records,mapRecords,isPublic?[]:visibleCats)
             const activity=activityAnalytics(all)
-            statusElement.textContent=`${isPublic?'公开地图':'我的观察与地图打卡'} · ${all.length} 条记录${includeDemo?'（含 '+activity.demoCount+' 条示例）':'（不含示例）'}；图表仅描述记录分布，不代表猫咪种群数量。`
+            statusElement.textContent=`${isPublic?'公开地图':'我的观察与地图打卡'} · ${all.length} 条记录${includeDemo?'（含 '+activity.demoCount+' 条示例）':'（不含示例）'} · 按观察记录统计`
             document.getElementById('stats-grid').innerHTML=statCard(stats.monthCatsSeen,'本月遇见只次')+statCard(stats.recordCount,'累计记录条数')+statCard(stats.mapCount,'地图打卡')+statCard(isPublic?new Set(mapRecords.filter(r=>r.cat_id).map(r=>r.user_id+':'+r.cat_id)).size:stats.catProfileCount,isPublic?'关联猫咪':'猫咪档案')+statCard(stats.totalCatsSeen,'累计遇见只次')
             const maxMonth=Math.max(...stats.monthly.map(m=>m.count),1)
             document.getElementById('month-chart').innerHTML=stats.monthly.map(m=>`<div class="month-col" title="${m.month}：${m.count} 条"><div class="month-plot"><div class="month-bar" style="height:${m.count/maxMonth*100}%"><span class="month-count">${m.count||''}</span></div></div><div class="month-label">${Number(m.month.slice(5))} 月<small>${m.month.slice(0,4)}</small></div></div>`).join('')

@@ -1,6 +1,6 @@
 {
   "name": "meow-meow-map",
-  "version": "2.4.1",
+  "version": "2.4.2",
   "description": "A cat discovery map for recording and sharing cat sightings",
   "main": "src/frontend/js/main.js",
   "scripts": {
@@ -19,9 +19,6 @@
     "electron-builder": "^26.0.12",
     "eslint": "^10.12.0",
     "nodemon": "^3.1.10"
-  },
-  "dependencies": {
-    "@supabase/supabase-js": "^2.86.0"
   },
   "build": {
     "appId": "org.gaojiyingwen.meowmeowmap",
@@ -42,13 +39,7 @@
       "installerHeaderIcon": "src/frontend/assets/favicon.ico"
     },
     "buildDependenciesFromSource": false,
-    "forceCodeSigning": false,
-    "extraResources": [
-      {
-        "from": "data/records.json",
-        "to": "."
-      }
-    ]
+    "forceCodeSigning": false
   },
   "repository": {
     "type": "git",

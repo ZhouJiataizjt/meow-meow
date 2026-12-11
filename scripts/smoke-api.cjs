@@ -6,7 +6,6 @@ const path = require('node:path')
 const assert = require('node:assert/strict')
 const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'meow-api-smoke-'))
 app.setPath('userData', directory)
-delete process.env.MEOW_ENABLE_CLOUD
 delete process.env.MEOW_LOCAL_MODE
 delete process.env.MEOW_API_URL
 require('../src/frontend/js/main')

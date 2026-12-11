@@ -34,13 +34,11 @@ function getMimeType(filePath) {
     return map[ext] || 'image/jpeg'
 }
 
-// 在记录数组中定位一条记录：优先按 id 匹配，找不到再退回下标。
-// 修复了“搜索过滤后按下标操作会命中错误记录”的问题
+// 有 ID 的记录按 ID 定位，无 ID 的记录使用来源列表中的下标。
 function findRecordIndex(records, { index, id } = {}) {
     if (!Array.isArray(records)) return -1
     if (id !== undefined && id !== null && id !== '') {
-        const byId = records.findIndex(r => String(r.id) === String(id))
-        if (byId >= 0) return byId
+        return records.findIndex(r => String(r.id) === String(id))
     }
     if (Number.isInteger(index) && index >= 0 && index < records.length) return index
     return -1

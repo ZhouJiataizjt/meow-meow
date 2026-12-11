@@ -70,8 +70,8 @@ test('findRecordIndex 没有 id 时退回下标', () => {
     assert.strictEqual(findRecordIndex(records, { index: -1 }), -1)
 })
 
-test('findRecordIndex id 不存在时退回下标', () => {
-    assert.strictEqual(findRecordIndex(records, { id: 404, index: 1 }), 1)
+test('记录 ID 已失效时不会操作下标上的另一条记录', () => {
+    assert.strictEqual(findRecordIndex(records, { id: 404, index: 1 }), -1)
 })
 
 // ---------- parseRecordTime / parseCatCount ----------
@@ -228,7 +228,6 @@ test('data/areas.json 结构与坐标范围合法', () => {
 
 test('华工大学城校区应保留全部外环（multipolygon 回归测试）', () => {
     // OSM 中该校区由主校区+一块飞地两个不相交外环组成，
-    // 旧版构建脚本只保留第一个环导致边界缺失
     const raw = JSON.parse(fs.readFileSync(path.join(__dirname, '../data/areas.json'), 'utf-8'))
     const scut = raw.universities.find(u => u.name === '华南理工大学')
     const uctown = scut.campuses.find(c => c.name === '大学城校区')

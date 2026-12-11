@@ -234,7 +234,16 @@
                 return
             }
 
-            const current = await ipcRenderer.invoke('get-current-user')
+            let current
+            try { current = await ipcRenderer.invoke('get-current-user') }
+            catch {
+                if (previousUserId === undefined) {
+                    document.getElementById('account-name').textContent = '云端账户'
+                    action.style.display = 'none'
+                }
+                document.getElementById('account-status').textContent = '无法读取账户状态'
+                return
+            }
             const userId = current?.id || null
             if (previousUserId !== undefined && userId !== previousUserId) frame.contentWindow?.location.reload()
             previousUserId = userId
@@ -256,7 +265,7 @@
                 renderAccountAvatar(avatar, userId)
             } else {
                 document.getElementById('account-name').textContent = '未登录'
-                const online = await ipcRenderer.invoke('get-cloud-status').catch(() => true)
+                const online = await ipcRenderer.invoke('get-cloud-status').catch(() => false)
                 document.getElementById('account-status').textContent = online ? '登录后可发布' : '云端连接失败'
                 renderAccountAvatar(null)
                 action.textContent = '登录'

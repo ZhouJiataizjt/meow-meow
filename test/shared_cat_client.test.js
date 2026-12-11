@@ -24,7 +24,7 @@ test('云端客户端保留共享档案权限与完整 ID，搜索和修改使�
             return {ok:true,json:async()=>data}
         }}
     vm.runInNewContext(fs.readFileSync(file,'utf8'),context)
-    context.module.exports.installMeowApi({ipcMain:{removeHandler(){},handle:(name,fn)=>handlers.set(name,fn)},
+    context.module.exports.installMeowApi({ipcMain:{handle:(name,fn)=>handlers.set(name,fn)},
         app:{getPath:()=>path.join(__dirname,'nonexistent-fixture'),whenReady:()=>Promise.resolve()},dialog:{},safeStorage:{isEncryptionAvailable:()=>false}})
     await assert.rejects(handlers.get('search_cats')(null,'年糕'),/请先登录/)
     await handlers.get('auth-login')(null,{email:'test@example.invalid',password:'password'})

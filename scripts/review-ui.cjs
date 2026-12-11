@@ -4,7 +4,6 @@ const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
 app.setPath('userData', fs.mkdtempSync(path.join(os.tmpdir(), 'meow-ui-')))
-delete process.env.MEOW_ENABLE_CLOUD
 process.env.MEOW_LOCAL_MODE = '1'
 require('../src/frontend/js/main')
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms))

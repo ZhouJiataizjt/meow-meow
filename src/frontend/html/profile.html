@@ -91,8 +91,8 @@
                     return
                 }
                 currentId = current.id
-                canEdit = current.profile_editable !== false
-                canEditAvatar = canEdit && current.avatar_editable === true
+                canEdit = true
+                canEditAvatar = current.avatar_editable === true
                 savedName = current.profile?.username || '猫咪观察员'
                 savedAvatar = draftAvatar = current.profile?.avatar_url || null
                 nameField.value = savedName
@@ -104,7 +104,7 @@
                 document.getElementById('profile-email-group').hidden = !current.email
                 document.getElementById('profile-email').value = current.email || ''
                 document.getElementById('profile-login').hidden = true
-                status(current.profile_editable === false ? '服务器尚未启用个人档案编辑，需要更新云端服务。' : '', current.profile_editable === false)
+                status('')
             } catch (error) {
                 status('资料读取失败：' + error.message, true)
                 document.getElementById('profile-retry').hidden = false

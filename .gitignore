@@ -28,6 +28,3 @@ coverage.xml
 dist/
 build/
 *.egg-info/
-dataset/
-*.pth.temp
-*.json.temp

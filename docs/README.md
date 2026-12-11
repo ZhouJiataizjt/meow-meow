@@ -1,12 +1,10 @@
 # 喵喵地图
 
-喵喵地图是一款记录、查找和分享校园猫咪观察的 Windows 桌面应用。项目源于华南理工大学第二十一届软件文化节「鼎甲杯」软件设计大赛。
+喵喵地图是一款记录、查找和分享校园猫咪观察的 Windows 桌面应用。
 
 ## 下载与版本
 
-正式版 **v2.4.1** 提供单个 Windows x64 安装包，下载后双击安装。[发布说明](https://github.com/ZhouJiataizjt/meow-meow/releases/tag/v2.4.1) · [下载安装包](https://github.com/ZhouJiataizjt/meow-meow/releases/download/v2.4.1/meow-meow-map-2.4.1-win-x64-Setup.exe)
-
-本版移除未配置的「拍照识别品种」实验功能及旧模型脚本。照片上传、手动填写品种、共享猫咪档案和寻猫小助手继续保留。
+正式版 **v2.4.2** 提供单个 Windows x64 安装包，下载后双击安装。[发布说明](https://github.com/ZhouJiataizjt/meow-meow/releases/tag/v2.4.2) · [下载安装包](https://github.com/ZhouJiataizjt/meow-meow/releases/download/v2.4.2/meow-meow-map-2.4.2-win-x64-Setup.exe)
 
 ## 使用
 
@@ -40,7 +38,7 @@ npm start
 Remove-Item Env:MEOW_LOCAL_MODE
 ```
 
-本地数据位于 Electron `userData/data`，照片位于 `userData/images`。旧版 JSON 会在首次启动时复制，已有文件优先保留。需要跨设备或跨模式迁移时，可通过侧栏导出和导入 JSON，并一并保留备份指向的照片文件。[云端使用与数据迁移](cloud-deployment.md)
+本地数据位于 Electron `userData/data`，照片位于 `userData/images`。首次使用本地模式时可查看 1 条普通观察和 3 条地图打卡。需要跨设备或跨模式迁移时，可通过侧栏导出和导入 JSON，并一并保留备份指向的照片文件。[云端使用与数据迁移](cloud-deployment.md)
 
 寻猫小助手使用服务端配置，部署方法见[云端部署](cloud-deployment.md#寻猫小助手)。
 

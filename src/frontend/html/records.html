@@ -147,7 +147,6 @@
       const originalIndex = records.indexOf(r)
       const catName = catNameOf(r)
       const tr = document.createElement('tr')
-      const idAttr = r.id ? `data-id="${escapeHtml(r.id)}"` : '';
       tr.innerHTML = `
             <td>${escapeHtml(String(r.time || '').replace('T', ' ').slice(0, 16))}${r.area ? `<div style="font-size:11px;color:var(--muted-color);margin-top:2px;"><img class="ui-icon" src="../assets/学校-L.svg" alt="" aria-hidden="true"> ${escapeHtml(r.area)}</div>` : ''}</td>
             <td>${escapeHtml(r.location)}${hasSpecificLocation(r) ? '' : '<small class="record-source-label">缺少具体地点</small>'}<small class="record-source-label">${escapeHtml(r.source_label)}${publicScope && r.profiles?.username ? ' · ' + escapeHtml(r.profiles.username) : ''}</small></td>
@@ -157,8 +156,8 @@
             <td>${catName ? `<img class="ui-icon " src="../assets/猫咪.svg" alt="" aria-hidden="true"> ${escapeHtml(catName)}` : '<span style="color:#bbb;">未关联</span>'}</td>
             <td>
                 ${r._source === 'map' && Number.isFinite(r.lat) && Number.isFinite(r.lng) ? `<button class="locateBtn" data-row="${originalIndex}">定位到地图</button>` : '<span class="no-location">无坐标</span>'}
-                ${publicScope ? '' : `<button class="editBtn" data-index="${originalIndex}" ${idAttr}>编辑</button>
-                <button class="delBtn" data-index="${originalIndex}" ${idAttr}>删除</button>`}
+                ${publicScope ? '' : `<button class="editBtn" data-index="${originalIndex}">编辑</button>
+                <button class="delBtn" data-index="${originalIndex}">删除</button>`}
             </td>
         `
       tbody.appendChild(tr)
@@ -194,11 +193,11 @@
     document.querySelectorAll('.delBtn').forEach(btn => {
       btn.addEventListener('click', async () => {
         const index = parseInt(btn.dataset.index)
-        const id = btn.dataset.id
         if(confirm('确定要删除这条记录吗？')) {
             try {
                 const row = records[index]
-                await ipcRenderer.invoke(row._source === 'map' ? 'delete_map_record' : 'delete_record', { index: row._sourceIndex, id })
+                const removed = await ipcRenderer.invoke(row._source === 'map' ? 'delete_map_record' : 'delete_record', { index: row._sourceIndex, id: row.id })
+                if (!removed) throw new Error('记录已不存在')
                 loadRecords()  // 刷新表格
             } catch (e) {
                 alert('删除失败: ' + e.message)
@@ -211,9 +210,7 @@
     document.querySelectorAll('.editBtn').forEach(btn => {
       btn.addEventListener('click', async () => {
         const index = parseInt(btn.dataset.index)
-        const id = btn.dataset.id
-        let record = records[index]
-        showEditModal(record, index, id)
+        showEditModal(records[index])
       })
     })
   }
@@ -241,12 +238,10 @@
   locationStatus.addEventListener('change', applyFilters)
 
   // Edit Modal Logic
-  let currentEditIndex = null
-  let currentEditId = null
+  let editingRecord = null
 
-  function showEditModal(record, index, id) {
-      currentEditIndex = index
-      currentEditId = id
+  function showEditModal(record) {
+      editingRecord = record
       
       // Create modal if not exists
       let modal = document.getElementById('edit-modal')
@@ -318,9 +313,6 @@
       const locationInput = document.getElementById('edit-location')
       locationInput.value = locationInput.value.trim()
       if (!locationInput.reportValidity()) return
-      if (!currentEditId && records[currentEditIndex] && records[currentEditIndex].id) {
-          currentEditId = records[currentEditIndex].id;
-      }
 
       const newRecord = {
           time: document.getElementById('edit-time').value,
@@ -332,14 +324,11 @@
           area: document.getElementById('edit-area').value
       }
       
-      // Remove empty fields to avoid overwriting with null/empty if that's not intended
-      // But here fields are required usually.
-      
       try {
-          const row = records[currentEditIndex]
+          const row = editingRecord
           const payload = row._source === 'map' ? { ...row._raw, ...newRecord, title: newRecord.location, created_at: newRecord.time, desc: document.getElementById('edit-description').value } : newRecord
           const success = await ipcRenderer.invoke(row._source === 'map' ? 'update_map_record' : 'update_record', {
-              id: currentEditId, 
+              id: row.id,
               index: row._sourceIndex,
               record: payload
           })

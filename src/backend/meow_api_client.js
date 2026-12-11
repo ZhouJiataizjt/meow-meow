@@ -7,7 +7,6 @@ const { avatarPresets } = require('./cat_avatars')
 
 // Default cloud endpoint. Local mode must be explicitly requested for offline use.
 function installMeowApi({ ipcMain, app, dialog, safeStorage, compressImageForUpload }) {
-    if (process.env.MEOW_LOCAL_MODE === '1') return
     const endpoint = process.env.MEOW_API_URL || 'http://8.148.216.205/meow-api'
     const base = new URL(endpoint)
     if (!['http:', 'https:'].includes(base.protocol)) throw new Error('无效的喵喵 API 地址')
@@ -47,15 +46,13 @@ function installMeowApi({ ipcMain, app, dialog, safeStorage, compressImageForUpl
         }
         return binary ? Buffer.from(await response.arrayBuffer()) : response.json()
     }
-    function handle(channel, fn) { ipcMain.removeHandler(channel); ipcMain.handle(channel, fn) }
     function requireLogin() { if (!session) throw new Error('请先登录喵喵云端账户') }
-    handle('ask_cat_assistant', async (_event, question) => {
+    ipcMain.handle('ask_cat_assistant', async (_event, question) => {
         try {
             await ready
             if (!session) return { error: '请先登录喵喵云端账户', needsLogin: true }
             return await request('/cat-assistant', 'POST', { question })
         } catch (error) {
-            if ([404, 405].includes(error.status)) return { error: '当前云端服务尚未启用寻猫小助手' }
             if (error.status) return { error: error.message, needsLogin: error.status === 401 }
             return { error: '连接云端失败，请检查网络后重试' }
         }
@@ -127,13 +124,13 @@ function installMeowApi({ ipcMain, app, dialog, safeStorage, compressImageForUpl
         }
         return result
     }
-    handle('search_cats', async (_event, query, offset = 0) => {
+    ipcMain.handle('search_cats', async (_event, query, offset = 0) => {
         await ready
         requireLogin()
         return request('/cats/search?q=' + encodeURIComponent(String(query).trim()) + '&offset=' + encodeURIComponent(offset))
     })
     let seedingDemo = false
-    handle('seed_campus_demo', async () => {
+    ipcMain.handle('seed_campus_demo', async () => {
         await ready
         requireLogin()
         if (seedingDemo) throw new Error('示例记录正在添加，请稍候')
@@ -157,42 +154,36 @@ function installMeowApi({ ipcMain, app, dialog, safeStorage, compressImageForUpl
             return { added, total: demo.records.length, campuses: demo.campuses.length }
         } finally { seedingDemo = false }
     })
-    handle('get_own_map_records', async () => list('map_records', true, true))
-    handle('get_public_observations', async (_event, offset = 0) => {
-        try {
-            const page = await request('/observations?offset=' + encodeURIComponent(offset))
-            const items = page.items.map(record => {
-                const photos = Array.isArray(record.images) && record.images.length ? record.images : [record.image]
-                const photoUrls = photos.filter(url => typeof url === 'string' && /^\/uploads\/[a-f0-9-]{36}$/.test(url))
-                    .map(url => base.href.replace(/\/$/, '') + url)
-                const row = record.kind === 'map_records' ? mapIdentity(record) : record
-                return { ...row, photoUrls }
-            })
-            return { nextOffset: page.nextOffset, items }
-        } catch (error) {
-            if ([404, 405].includes(error.status)) throw new Error('当前云端服务尚未启用公开观察')
+    ipcMain.handle('get_own_map_records', async () => list('map_records', true, true))
+    ipcMain.handle('get_public_observations', async (_event, offset = 0) => {
+        const page = await request('/observations?offset=' + encodeURIComponent(offset))
+        const items = page.items.map(record => {
+            const photos = Array.isArray(record.images) && record.images.length ? record.images : [record.image]
+            const photoUrls = photos.filter(url => typeof url === 'string' && /^\/uploads\/[a-f0-9-]{36}$/.test(url))
+                .map(url => base.href.replace(/\/$/, '') + url)
+            const row = record.kind === 'map_records' ? mapIdentity(record) : record
+            return { ...row, photoUrls }
+        })
+        return { nextOffset: page.nextOffset, items }
+    })
+    ipcMain.handle('is-cloud-enabled', async () => true)
+    ipcMain.handle('is-social-enabled', async () => true)
+    ipcMain.handle('get-cloud-status', async () => { try { await request('/health'); return true } catch { return false } })
+    ipcMain.handle('get-current-user', async () => {
+        await ready
+        if (!session) return null
+        try { return (await request('/auth/me')).user }
+        catch (error) {
+            if (error.status === 401) return null
             throw error
         }
     })
-    handle('is-cloud-enabled', async () => true)
-    handle('is-social-enabled', async () => true)
-    handle('get-cloud-status', async () => { try { await request('/health'); return true } catch { return false } })
-    handle('get-current-user', async () => {
+    ipcMain.handle('get_current_user_profile', async () => {
         await ready
         if (!session) return null
-        try { return (await request('/auth/me')).user } catch { return null }
+        return request('/profile')
     })
-    handle('get_current_user_profile', async () => {
-        await ready
-        if (!session) return null
-        try { return await request('/profile') }
-        catch (error) {
-            if (![404, 405].includes(error.status)) throw error
-            const { user } = await request('/auth/me')
-            return { ...user, profile: { username: '猫友 ' + user.id.slice(0, 6) }, profile_editable: false }
-        }
-    })
-    handle('update_profile', async (_event, input) => {
+    ipcMain.handle('update_profile', async (_event, input) => {
         try {
             await ready
             requireLogin()
@@ -200,26 +191,26 @@ function installMeowApi({ ipcMain, app, dialog, safeStorage, compressImageForUpl
             const update = profileUpdate(input, session.user.id)
             const result = await request('/profile', 'PUT', update)
             return { success: true, user: result }
-        } catch (error) { return { success: false, error: [404, 405].includes(error.status) ? '服务器尚未启用个人档案编辑，请更新云端服务后再试。' : error.message } }
+        } catch (error) { return { success: false, error: error.message } }
     })
-    for (const action of ['login', 'register']) handle('auth-' + action, async (_event, input) => {
+    for (const action of ['login', 'register']) ipcMain.handle('auth-' + action, async (_event, input) => {
         try { session = await request('/auth/' + action, 'POST', input); saveSession(); return { success: true, user: session.user } }
         catch (error) { return { success: false, error: error.message } }
     })
-    handle('auth-logout', async () => {
+    ipcMain.handle('auth-logout', async () => {
         try { if (session) await request('/auth/logout', 'POST', {}) }
         finally { session = null; saveSession() }
         return { success: true }
     })
     for (const [singular, kind] of [['record', 'records'], ['map_record', 'map_records'], ['cat', 'cats']]) {
-        handle('get_' + kind, async () => list(kind))
-        handle('add_' + singular, async (_event, input) => { requireLogin(); const row = await request('/' + kind, 'POST', await prepare(input)); return kind === 'map_records' ? mapIdentity(row) : row })
-        handle('update_' + singular, async (_event, input) => {
+        ipcMain.handle('get_' + kind, async () => list(kind))
+        ipcMain.handle('add_' + singular, async (_event, input) => { requireLogin(); const row = await request('/' + kind, 'POST', await prepare(input)); return kind === 'map_records' ? mapIdentity(row) : row })
+        ipcMain.handle('update_' + singular, async (_event, input) => {
             requireLogin()
             await request('/' + kind + '/' + encodeURIComponent(kind === 'cats' ? String(input.id) : String(input.id).split('~').pop()), 'PUT', await prepare(input.cat || input.record))
             return true
         })
-        handle('delete_' + singular, async (_event, input) => {
+        ipcMain.handle('delete_' + singular, async (_event, input) => {
             requireLogin()
             await request('/' + kind + '/' + encodeURIComponent(kind === 'cats' ? String(typeof input === 'object' ? input.id : input) : String(typeof input === 'object' ? input.id : input).split('~').pop()), 'DELETE')
             return true
@@ -230,17 +221,17 @@ function installMeowApi({ ipcMain, app, dialog, safeStorage, compressImageForUpl
         if (!owner || !record) throw new Error('请刷新地图后重试')
         return `/social/${encodeURIComponent(owner)}/${encodeURIComponent(record)}`
     }
-    handle('get_record_interactions', async (_event, id) => request(socialPath(id) + '/interactions'))
-    handle('toggle_like', async (_event, id) => {
+    ipcMain.handle('get_record_interactions', async (_event, id) => request(socialPath(id) + '/interactions'))
+    ipcMain.handle('toggle_like', async (_event, id) => {
         requireLogin()
         const route = socialPath(id)
         const state = await request(route + '/interactions')
         await request(route + '/like', state.is_liked ? 'DELETE' : 'PUT')
         return true
     })
-    handle('add_comment', async (_event, { recordId, content }) => { requireLogin(); await request(socialPath(recordId) + '/comments', 'POST', { content }); return true })
-    handle('delete_comment', async (_event, id) => { requireLogin(); await request('/comments/' + encodeURIComponent(id), 'DELETE'); return true })
-    handle('export_data', async () => {
+    ipcMain.handle('add_comment', async (_event, { recordId, content }) => { requireLogin(); await request(socialPath(recordId) + '/comments', 'POST', { content }); return true })
+    ipcMain.handle('delete_comment', async (_event, id) => { requireLogin(); await request('/comments/' + encodeURIComponent(id), 'DELETE'); return true })
+    ipcMain.handle('export_data', async () => {
         requireLogin()
         const result = await dialog.showSaveDialog({ title: '导出云端备份', defaultPath: 'meow-cloud-backup.json', filters: [{ name: 'JSON', extensions: ['json'] }] })
         if (result.canceled || !result.filePath) return { ok: false, message: '已取消导出' }
@@ -249,7 +240,7 @@ function installMeowApi({ ipcMain, app, dialog, safeStorage, compressImageForUpl
         fs.writeFileSync(result.filePath, JSON.stringify(payload, null, 2))
         return { ok: true, message: '已导出云端记录；照片路径指向本机缓存，请同时保留照片' }
     })
-    handle('import_data', async () => {
+    ipcMain.handle('import_data', async () => {
         requireLogin()
         const result = await dialog.showOpenDialog({ title: '导入到云端', filters: [{ name: 'JSON', extensions: ['json'] }], properties: ['openFile'] })
         if (result.canceled || !result.filePaths.length) return { ok: false, message: '已取消导入' }
